@@ -32,16 +32,16 @@ logger = logging.getLogger("chatgpt_server")
 # Check for API key
 api_key = os.getenv("OPENAI_API_KEY")
 if not api_key:
-    raise ValueError("OPENAI_API_KEY environment variable is required")
+    logger.warning("OPENAI_API_KEY environment variable not set - will need to be provided at runtime")
 
 # Default settings
 DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "gpt-4o")
 DEFAULT_TEMPERATURE = float(os.getenv("DEFAULT_TEMPERATURE", "0.7"))
 MAX_OUTPUT_TOKENS = int(os.getenv("MAX_OUTPUT_TOKENS", "1000"))
 
-# Initialize OpenAI client
-client = OpenAI(api_key=api_key)
-async_client = AsyncOpenAI(api_key=api_key)
+# Initialize OpenAI client (will be initialized when API key is provided)
+client = None
+async_client = None
 
 # Model list for resource
 AVAILABLE_MODELS = [
@@ -139,6 +139,14 @@ async def ask_chatgpt(
     """
     ctx.info(f"Calling ChatGPT with model: {model}")
     
+    global client, async_client
+    if not client:
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            return "Error: OPENAI_API_KEY environment variable is required"
+        client = OpenAI(api_key=api_key)
+        async_client = AsyncOpenAI(api_key=api_key)
+    
     try:
         # Format input based on whether this is a new conversation or continuing one
         if response_id:
@@ -195,6 +203,14 @@ async def ask_chatgpt_with_web_search(
     """
     ctx.info(f"Calling ChatGPT with web search using model: {model}")
     
+    global client, async_client
+    if not client:
+        api_key = os.getenv("OPENAI_API_KEY")
+        if not api_key:
+            return "Error: OPENAI_API_KEY environment variable is required"
+        client = OpenAI(api_key=api_key)
+        async_client = AsyncOpenAI(api_key=api_key)
+    
     try:
         # Define web search tool
         web_search_tool = {"type": "web_search"}
@@ -238,4 +254,9 @@ async def ask_chatgpt_with_web_search(
 
 if __name__ == "__main__":
     # Run the server
+    mcp.run(transport='stdio')
+
+
+def main():
+    """Main entry point for the MCP server"""
     mcp.run(transport='stdio')
